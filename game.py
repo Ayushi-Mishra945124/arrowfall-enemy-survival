@@ -115,8 +115,8 @@ bullet_sprite_normal = pygame.transform.scale(
 _bhw, _bhh = _bw * BULLET_SPRITE_SCALE_HEAVY, _bh * BULLET_SPRITE_SCALE_HEAVY
 bullet_sprite_heavy = pygame.transform.scale(bullet_sheet, (_bhw, _bhh)).copy()
 bullet_sprite_heavy.fill((255, 170, 95, 255), special_flags=pygame.BLEND_RGBA_MULT)
-# Match bow: screen y-down, sprite “up” aligns with +90° offset from atan2 velocity.
-BULLET_ANGLE_OFFSET_DEG = BOW_FRONT_OFFSET_DEG
+# Arrow sprite faces up, so rotate it clockwise from up to match screen-space velocity.
+BULLET_ANGLE_OFFSET_DEG = -BOW_FRONT_OFFSET_DEG
 
 
 def bullet_hit_radius_for_heavy(heavy):
@@ -256,14 +256,12 @@ def apply_powerup(power_type):
         active_powerups[power_type] = now + 6000
 
 def get_aim_target(mouse_pos):
-    # Keep visual aim and shot logic aligned.
-    target_pos = mouse_pos
+    # Keep visual aim and shot logic aligned; prioritize the nearest zombie.
     if zombies:
-        nearest_zombie = min(zombies, key=lambda z: (z[0]-mouse_pos[0])**2 + (z[1]-mouse_pos[1])**2)
-        dist_to_zombie = math.sqrt((nearest_zombie[0]-mouse_pos[0])**2 + (nearest_zombie[1]-mouse_pos[1])**2)
-        if dist_to_zombie < AIM_ASSIST_RADIUS:
-            target_pos = (nearest_zombie[0], nearest_zombie[1])
-    return target_pos
+        player_center = (player_pos[0] + PLAYER_SIZE // 2, player_pos[1] + PLAYER_SIZE // 2)
+        nearest_zombie = min(zombies, key=lambda z: (z[0]-player_center[0])**2 + (z[1]-player_center[1])**2)
+        return (nearest_zombie[0], nearest_zombie[1])
+    return mouse_pos
 
 def spawn_zombie():
     x = random.choice([0, WIDTH])
